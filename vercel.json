@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "source": "/(.*\\.(?:jpg|png|mp4))",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "https://studio.vivaspace.co.kr"
+        }
+      ]
+    }
+  ]
+}
