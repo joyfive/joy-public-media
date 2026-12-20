@@ -25,6 +25,10 @@ Vercel에서 Next.js 기본 빌드와 출력 경로를 사용한다. 신뢰하�
 
 GitHub Pages는 기존 정적 미디어를 제공한다. Next.js 서버는 Vercel에서만 실행한다. JPG, PNG, MP4의 직접 URL은 공개 상태다. 블로그 이미지는 게시 목록에서 제외한다. `public/`은 생성 전용이다. 원본은 루트의 채널 또는 blog 디렉터리에 둔다. 배포는 깨끗한 체크아웃에서 진행한다.
 
+## Bias’s Korean
+
+각 영상의 채널 코드에 맞춰 Joy Creator의 `channels/bias-korean/content/<회차>-<이름>/publish/<언어>/`에서 Instagram 캡션과 승인 정보, TikTok 캡션, YouTube 제목과 설명을 읽는다. 언어는 en, ja, id, th, es다. 캡션과 승인 정보가 있으면 게시 준비로 표시하며 실제 게재는 별도 영수증으로 판정한다. 원문과 생성된 목록은 공개 저장소에 추가하지 않는다.
+
 ## 검증
 
 `npm test`와 `npm run build` 후 `npm start -- --hostname 127.0.0.1`로 확인한다. 비로그인 응답에 목록과 캡션이 없는지, 기존 미디어 주소가 열리는지, 로그인 후 필터, 상세, 재생, 복사, 저장과 로그아웃이 작동하는지 확인한다.

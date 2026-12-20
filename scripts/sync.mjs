@@ -27,11 +27,13 @@ for (const { channel, episode, id, video } of JSON.parse(
 )) {
   const source = channel.startsWith("bias-korean-") ? "bias-korean" : channel;
   const prefix = "channels/" + source + "/content/" + episode;
-  const dir = [...files]
+  const episodeDir = [...files]
     .find((f) => f.startsWith(prefix + "-") || f.startsWith(prefix + "/"))
     ?.split("/")
     .slice(0, 4)
     .join("/");
+  const language = /^bias-korean-([a-z]{2})$/.exec(channel)?.[1];
+  const dir = language ? episodeDir + "/publish/" + language : episodeDir;
   const post = json("publications/" + id + ".json");
   const publish = json(
     "publications/" + channel + "/reels/published/" + episode + ".json",
@@ -62,6 +64,16 @@ for (const { channel, episode, id, video } of JSON.parse(
     platforms.push(
       platform("Threads", manifest, record, manifest.threadsCaption || caption),
     );
+  const tiktok = language && json(dir + "/tiktok.json");
+  if (tiktok?.caption)
+    platforms.push(
+      platform(
+        "TikTok",
+        tiktok,
+        json("publications/" + channel + "/tiktok/" + episode + ".json"),
+        tiktok.caption,
+      ),
+    );
   const yt = video && !reel && json(dir + "/youtube.json");
   if (yt?.title)
     platforms.push({
@@ -73,7 +85,7 @@ for (const { channel, episode, id, video } of JSON.parse(
       ),
       title: yt.title,
     });
-  const heading = read(dir + "/brief.md")
+  const heading = (read(episodeDir + "/brief.md") || (language && read(episodeDir + "/selection.md")) || "")
     .split("\n")[0]
     .replace(/^#\s*(?:\d+\s*[·.:-]?\s*)?/, "");
   const title = heading || caption?.split("\n")[0] || episode;
