@@ -619,3 +619,27 @@ footer {
     transition: none !important;
   }
 }
+.youtube-title,
+.description-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-top: 20px;
+}
+.youtube-title {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.youtube-title h3 {
+  font-size: 18px;
+  margin: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.copy .primary {
+  flex: none;
+}
+.copy .description-label + p {
+  margin-top: 12px;
+}

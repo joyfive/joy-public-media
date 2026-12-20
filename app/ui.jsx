@@ -293,10 +293,32 @@ export function Library({ items, revision }) {
     </div>
   );
 }
+function CopyButton({ label, text }) {
+  const [copied, report] = useState("");
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = setTimeout(() => report(""), 2000);
+    return () => clearTimeout(timeout);
+  }, [copied]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      report("복사 완료");
+    } catch {
+      report("직접 복사해 주세요");
+    }
+  }
+  return (
+    <button className="primary" aria-label={label + " 복사"} onClick={copy}>
+      {copied === "복사 완료" ? <Check /> : <Copy />}
+      <span aria-live="polite">{copied || label + " 복사"}</span>
+    </button>
+  );
+}
+
 function Detail({ item, revision }) {
   const [slide, move] = useState(0);
   const [index, select] = useState(0);
-  const [copied, report] = useState("");
   const start = useRef(null);
   const platform = item.platforms[index];
   const total = item.files.length;
@@ -310,19 +332,6 @@ function Detail({ item, revision }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [total]);
-  useEffect(() => {
-    if (!copied) return;
-    const timeout = setTimeout(() => report(""), 2000);
-    return () => clearTimeout(timeout);
-  }, [copied]);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(platform.caption);
-      report("복사 완료");
-    } catch {
-      report("직접 복사해 주세요");
-    }
-  }
   return (
     <article>
       <div className="meta">
@@ -387,7 +396,6 @@ function Detail({ item, revision }) {
                 aria-pressed={index === i}
                 onClick={() => {
                   select(i);
-                  report("");
                 }}
               >
                 {p.name}
@@ -401,15 +409,33 @@ function Detail({ item, revision }) {
               </b>
               <Status state={platform.state} />
             </div>
-            {platform.caption && (
-              <button className="primary" onClick={copy}>
-                {copied === "복사 완료" ? <Check /> : <Copy />}
-                {copied || "캡션 복사"}
-              </button>
+            {platform.name !== "YouTube" && platform.caption && (
+              <CopyButton
+                key={platform.name}
+                label="캡션"
+                text={platform.caption}
+              />
             )}
           </div>
-          {platform.title && <h3>{platform.title}</h3>}
-          <p>{platform.caption || "아직 등록된 캡션이 없습니다."}</p>
+          {platform.name === "YouTube" ? (
+            <>
+              {platform.title && (
+                <div className="youtube-title">
+                  <h3>{platform.title}</h3>
+                  <CopyButton label="제목" text={platform.title} />
+                </div>
+              )}
+              <div className="description-label">
+                <b>설명</b>
+                {platform.caption && (
+                  <CopyButton label="설명" text={platform.caption} />
+                )}
+              </div>
+              <p>{platform.caption || "아직 등록된 설명이 없습니다."}</p>
+            </>
+          ) : (
+            <p>{platform.caption || "아직 등록된 캡션이 없습니다."}</p>
+          )}
           {platform.scheduledAt && <p>예약 {platform.scheduledAt}</p>}
           {platform.url && (
             <a href={platform.url} target="_blank" rel="noreferrer">
