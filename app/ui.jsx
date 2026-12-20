@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -122,7 +123,28 @@ function Row({ item, active, open }) {
     </button>
   );
 }
-export function Library({ items, revision }) {
+export function Library({ items, revision, auto, stale }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!auto) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    const timer = setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [auto, router]);
+  const syncLabel = stale
+    ? revision
+      ? "동기화 지연 · 이전 기록 표시 중"
+      : "게시 기록 연결 실패"
+    : auto
+      ? "자동 동기화"
+      : "로컬 스냅샷";
+
   const [status, setStatus] = useState("상태");
   const [channel, setChannel] = useState("채널");
   const [type, setType] = useState("유형");
@@ -178,6 +200,11 @@ export function Library({ items, revision }) {
           </form>
         </div>
         <div className="tools">
+          {stale && (
+            <div className="sync-warning" role="status">
+              {syncLabel}
+            </div>
+          )}
           <div className="line">
             <h2>
               콘텐츠 <span>{visible.length}</span>
@@ -285,7 +312,12 @@ export function Library({ items, revision }) {
           </form>
         </header>
         {current ? (
-          <Detail key={current.id} item={current} revision={revision} />
+          <Detail
+            key={current.id}
+            item={current}
+            revision={revision}
+            syncLabel={syncLabel}
+          />
         ) : (
           <div className="empty">필터를 변경해 주세요.</div>
         )}
@@ -316,11 +348,12 @@ function CopyButton({ label, text }) {
   );
 }
 
-function Detail({ item, revision }) {
+function Detail({ item, revision, syncLabel }) {
   const [slide, move] = useState(0);
-  const [index, select] = useState(0);
+  const [chosen, select] = useState("Instagram");
   const start = useRef(null);
-  const platform = item.platforms[index];
+  const platform =
+    item.platforms.find((p) => p.name === chosen) || item.platforms[0];
   const total = item.files.length;
   const src = item.files[slide];
   useEffect(() => {
@@ -390,12 +423,12 @@ function Detail({ item, revision }) {
         </section>
         <section className="copy">
           <nav>
-            {item.platforms.map((p, i) => (
+            {item.platforms.map((p) => (
               <button
                 key={p.name}
-                aria-pressed={index === i}
+                aria-pressed={platform.name === p.name}
                 onClick={() => {
-                  select(i);
+                  select(p.name);
                 }}
               >
                 {p.name}
@@ -444,7 +477,7 @@ function Detail({ item, revision }) {
           )}
           <footer>
             {revision
-              ? "게시 기록 기준 · Joy Creator " + revision
+              ? syncLabel + " · Joy Creator " + revision
               : "게시 기록 미연결"}
           </footer>
         </section>

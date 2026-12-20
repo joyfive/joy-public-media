@@ -643,3 +643,9 @@ footer {
 .copy .description-label + p {
   margin-top: 12px;
 }
+.sync-warning {
+  background: #fff7ca;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
