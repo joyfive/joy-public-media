@@ -143,7 +143,7 @@ export function Library({ items, revision, auto, stale }) {
       : "게시 기록 연결 실패"
     : auto
       ? "자동 동기화"
-      : "로컬 스냅샷";
+      : "저장된 기록";
 
   const [status, setStatus] = useState("상태");
   const [channel, setChannel] = useState("채널");
