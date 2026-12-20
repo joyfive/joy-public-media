@@ -17,9 +17,10 @@ import {
   Images,
   LockKeyhole,
   LogOut,
+  Pencil,
   Search,
 } from "lucide-react";
-import { login, logout } from "./actions";
+import { login, logout, saveCopy } from "./actions";
 
 const names = {
   "doit-ailo": "Doit! Ailo",
@@ -123,10 +124,17 @@ function Row({ item, active, open }) {
     </button>
   );
 }
-export function Library({ items, revision, auto, stale }) {
+export function Library({ items, revision, auto, stale, writable }) {
   const router = useRouter();
+  const [editing, edit] = useState(null);
+  const [notice, setNotice] = useState("");
   useEffect(() => {
-    if (!auto) return;
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    if (!auto || editing) return;
     const refresh = () => {
       if (document.visibilityState === "visible") router.refresh();
     };
@@ -136,7 +144,7 @@ export function Library({ items, revision, auto, stale }) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [auto, router]);
+  }, [auto, router, editing]);
   const syncLabel = stale
     ? revision
       ? "동기화 지연 · 이전 기록 표시 중"
@@ -315,13 +323,34 @@ export function Library({ items, revision, auto, stale }) {
           <Detail
             key={current.id}
             item={current}
-            revision={revision}
+            revision={revision?.slice(0, 8)}
+            edit={
+              writable
+                ? (platform, field) =>
+                    edit({ item: current, platform, field, ref: revision })
+                : null
+            }
             syncLabel={syncLabel}
           />
         ) : (
           <div className="empty">필터를 변경해 주세요.</div>
         )}
       </main>
+      {editing && (
+        <Editor
+          draft={editing}
+          close={(oid) => {
+            edit(null);
+            if (oid) setNotice("Joy Creator에 저장했어요 · " + oid.slice(0, 8));
+            else router.refresh();
+          }}
+        />
+      )}
+      {notice && (
+        <div className="saved" role="status">
+          {notice}
+        </div>
+      )}
     </div>
   );
 }
@@ -348,7 +377,7 @@ function CopyButton({ label, text }) {
   );
 }
 
-function Detail({ item, revision, syncLabel }) {
+function Detail({ item, revision, syncLabel, edit }) {
   const [slide, move] = useState(0);
   const [chosen, select] = useState("Instagram");
   const start = useRef(null);
@@ -358,7 +387,11 @@ function Detail({ item, revision, syncLabel }) {
   const src = item.files[slide];
   useEffect(() => {
     function key(e) {
-      if (["INPUT", "SELECT", "VIDEO"].includes(e.target.tagName)) return;
+      if (
+        document.querySelector("dialog[open]") ||
+        ["INPUT", "SELECT", "VIDEO", "TEXTAREA"].includes(e.target.tagName)
+      )
+        return;
       if (e.key === "ArrowRight") move((s) => (s + 1) % total);
       if (e.key === "ArrowLeft") move((s) => (s + total - 1) % total);
     }
@@ -442,32 +475,41 @@ function Detail({ item, revision, syncLabel }) {
               </b>
               <Status state={platform.state} />
             </div>
-            {platform.name !== "YouTube" && platform.caption && (
-              <CopyButton
+            {platform.name !== "YouTube" && (
+              <CopyActions
                 key={platform.name}
-                label="캡션"
-                text={platform.caption}
+                platform={platform}
+                field="caption"
+                edit={edit}
               />
             )}
           </div>
           {platform.name === "YouTube" ? (
             <>
-              {platform.title && (
-                <div className="youtube-title">
-                  <h3>{platform.title}</h3>
-                  <CopyButton label="제목" text={platform.title} />
-                </div>
-              )}
+              <div className="youtube-title">
+                <h3>{platform.title || "제목 미등록"}</h3>
+                <CopyActions platform={platform} field="title" edit={edit} />
+              </div>
               <div className="description-label">
                 <b>설명</b>
-                {platform.caption && (
-                  <CopyButton label="설명" text={platform.caption} />
-                )}
+                <CopyActions
+                  platform={platform}
+                  field="description"
+                  edit={edit}
+                />
               </div>
               <p>{platform.caption || "아직 등록된 설명이 없습니다."}</p>
             </>
           ) : (
-            <p>{platform.caption || "아직 등록된 캡션이 없습니다."}</p>
+            <>
+              {platform.name === "Threads" && (
+                <div className="topic">
+                  주제 · {platform.topic || "없음"}
+                  {platform.derived && " · Instagram에서 자동 생성"}
+                </div>
+              )}
+              <p>{platform.caption || "아직 등록된 캡션이 없습니다."}</p>
+            </>
           )}
           {platform.scheduledAt && <p>예약 {platform.scheduledAt}</p>}
           {platform.url && (
@@ -483,5 +525,181 @@ function Detail({ item, revision, syncLabel }) {
         </section>
       </div>
     </article>
+  );
+}
+
+const fields = { title: "제목", description: "설명", caption: "캡션" };
+function CopyActions({ platform, field, edit }) {
+  const text = field === "title" ? platform.title : platform.caption;
+  return (
+    <div className="copy-actions">
+      {edit && (
+        <button
+          className="outline"
+          aria-label={fields[field] + " 수정"}
+          onClick={() => edit(platform, field)}
+        >
+          <Pencil />
+          수정
+        </button>
+      )}
+      {text && <CopyButton label={fields[field]} text={text} />}
+    </div>
+  );
+}
+
+function Editor({ draft, close }) {
+  const { platform, item, field, ref } = draft;
+  const { name } = platform;
+  const original =
+    (field === "title" ? platform.title : platform.caption) || "";
+  const [value, change] = useState(original);
+  const [topic, setTopic] = useState(platform.topic || "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const dialog = useRef(null);
+  const changed = value !== original || topic !== (platform.topic || "");
+  const amount =
+    field === "description"
+      ? new TextEncoder().encode(value).length
+      : [...value].length;
+  const limit =
+    field === "description"
+      ? 5000
+      : field === "title"
+        ? 100
+        : name === "Threads"
+          ? 500
+          : name === "Instagram"
+            ? 2200
+            : null;
+  const invalid =
+    (limit && amount > limit) ||
+    (!value.trim() && field !== "description") ||
+    [...topic].length > 50;
+  useEffect(() => {
+    const node = dialog.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  useEffect(() => {
+    if (!changed) return;
+    function warn(e) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [changed]);
+  function cancel() {
+    if (!busy && (!changed || window.confirm("저장하지 않은 수정을 버릴까요?")))
+      close();
+  }
+  async function submit(e) {
+    e.preventDefault();
+    if (!changed || invalid || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await saveCopy({
+        id: item.id,
+        name,
+        field,
+        value,
+        topic,
+        ref,
+      });
+      if (result.error) setError(result.error);
+      else close(result.oid);
+    } catch {
+      setError(
+        "저장 결과를 확인할 수 없어요. 입력 내용을 복사한 후 다시 확인해 주세요.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className="editor"
+      aria-labelledby="edit-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        cancel();
+      }}
+    >
+      <form onSubmit={submit}>
+        <small>
+          {label(item.channel)} · EP.{item.episode} · {item.type}
+        </small>
+        <h2 id="edit-title">
+          {name} {fields[field]} 수정
+        </h2>
+        <label>
+          {fields[field]}
+          {field === "title" ? (
+            <input
+              value={value}
+              disabled={busy}
+              onChange={(e) => change(e.target.value)}
+            />
+          ) : (
+            <textarea
+              rows={10}
+              value={value}
+              disabled={busy}
+              onChange={(e) => change(e.target.value)}
+            />
+          )}
+        </label>
+        <div className="counter" data-over={!!limit && amount > limit}>
+          {amount}
+          {limit ? " / " + limit : ""}
+          {field === "description" ? " 바이트" : "자"}
+        </div>
+        {name === "Threads" && (
+          <label>
+            주제 (선택, 최대 50자)
+            <input
+              disabled={busy}
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+            />
+          </label>
+        )}
+        {platform.derived && (
+          <p>
+            저장하면 이 회차의 Threads 본문과 주제는 Instagram과 별도로
+            관리돼요.
+          </p>
+        )}
+        {name === "Instagram" && item.platforms.some((p) => p.derived) && (
+          <p>이 회차의 Threads 본문과 주제도 자동으로 바뀌어요.</p>
+        )}
+        <p>
+          Joy Creator의 main에 저장됩니다. 이미 올라간 SNS 게시물은 바뀌지
+          않아요.
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <div className="copy-actions">
+          <button
+            type="button"
+            className="outline"
+            disabled={busy}
+            onClick={cancel}
+          >
+            취소
+          </button>
+          <button
+            type="submit"
+            className="primary"
+            disabled={busy || !changed || invalid}
+          >
+            {busy ? "저장 중…" : "저장"}
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }

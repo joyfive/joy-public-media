@@ -9,7 +9,7 @@ export default async function Page() {
   const token = (await cookies()).get("media-session")?.value;
   if (!(await authorized(token))) return <Login configured={!!key()} />;
   const auto = sourceEnabled();
-  const { snapshot: live, stale } = auto ? await readCreator(media) : {};
+  const { snapshot: live, stale } = auto ? await readCreator(media, true) : {};
   const data = process.env.MEDIA_CATALOG;
   const snapshot =
     live ?? (data ? JSON.parse(gunzipSync(Buffer.from(data, "base64"))) : {});
@@ -25,7 +25,8 @@ export default async function Page() {
       auto={auto}
       stale={!!stale}
       items={items}
-      revision={snapshot.ref?.slice(0, 8)}
+      revision={snapshot.ref}
+      writable={!!(process.env.CREATOR_WRITE_TOKEN && live && !stale)}
     />
   );
 }

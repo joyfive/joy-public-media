@@ -649,3 +649,144 @@ footer {
   margin-bottom: 8px;
   font-size: 13px;
 }
+.copy-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+}
+.outline {
+  border: 1px solid var(--line);
+  padding: 0 12px;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.outline:hover {
+  background: var(--paper);
+}
+.copy-actions svg {
+  width: 16px;
+  height: 16px;
+}
+.youtube-title {
+  flex-wrap: wrap;
+}
+.youtube-title h3 {
+  flex: 1 1 190px;
+}
+.youtube-title .copy-actions {
+  margin-left: auto;
+}
+.editor {
+  width: min(580px, 94vw);
+  max-height: 92dvh;
+  border: 0;
+  padding: clamp(18px, 4vw, 32px);
+  color: var(--ink);
+  border-radius: 12px;
+}
+.editor::backdrop {
+  background: #14141466;
+}
+.editor h2 {
+  font-size: 24px;
+  margin: 4px 0 20px;
+}
+.editor label {
+  display: block;
+  font-weight: 650;
+}
+.editor input,
+.editor textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  margin: 6px 0;
+  padding: 12px;
+  border: 1px solid #aaa;
+  border-radius: 5px;
+  font:
+    400 16px/1.55 var(--wanted),
+    system-ui,
+    sans-serif;
+}
+.editor textarea {
+  max-height: 40dvh;
+}
+.editor input:focus,
+.editor textarea:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+  outline: none;
+}
+.editor p,
+.editor small,
+.counter,
+.topic {
+  color: var(--muted);
+  font-size: 14px;
+}
+.editor p,
+.topic {
+  margin-top: 14px;
+}
+.counter {
+  text-align: right;
+  margin-bottom: 8px;
+}
+.editor [role="alert"],
+.counter[data-over="true"] {
+  color: #b43217;
+}
+.editor .copy-actions {
+  margin-top: 22px;
+}
+.editor button {
+  min-width: 84px;
+  min-height: 44px;
+}
+.editor .primary:enabled {
+  background: var(--accent);
+  color: var(--ink);
+}
+.saved {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  background: var(--ink);
+  color: white;
+  padding: 12px 18px;
+  width: max-content;
+  max-width: 94vw;
+}
+@media (max-width: 1150px) {
+  nav {
+    gap: 12px;
+  }
+  nav button {
+    padding-inline: 5px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .copy-actions button {
+    padding-inline: 10px;
+  }
+  .copy .line {
+    gap: 14px;
+  }
+  .copy .line .copy-actions {
+    margin-left: auto;
+  }
+  nav {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  nav button {
+    font-size: 15px;
+  }
+}
