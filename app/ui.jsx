@@ -15,6 +15,7 @@ import {
   EyeOff,
   Image as Photo,
   Images,
+  Link2,
   LockKeyhole,
   LogOut,
   Pencil,
@@ -354,7 +355,7 @@ export function Library({ items, revision, auto, stale, writable }) {
     </div>
   );
 }
-function CopyButton({ label, text }) {
+function CopyButton({ label, text, icon: Icon = Copy, publicLink = false }) {
   const [copied, report] = useState("");
   useEffect(() => {
     if (!copied) return;
@@ -366,12 +367,18 @@ function CopyButton({ label, text }) {
       await navigator.clipboard.writeText(text);
       report("복사 완료");
     } catch {
-      report("직접 복사해 주세요");
+      if (publicLink) window.prompt("공개 링크를 복사해 주세요.", text);
+      else report("직접 복사해 주세요");
     }
   }
   return (
-    <button className="primary" aria-label={label + " 복사"} onClick={copy}>
-      {copied === "복사 완료" ? <Check /> : <Copy />}
+    <button
+      className={publicLink ? "link-copy" : "primary"}
+      title={publicLink ? "현재 원본의 공개 링크 복사" : undefined}
+      aria-label={label + " 복사"}
+      onClick={copy}
+    >
+      {copied === "복사 완료" ? <Check /> : <Icon />}
       <span aria-live="polite">{copied || label + " 복사"}</span>
     </button>
   );
@@ -406,10 +413,19 @@ function Detail({ item, revision, syncLabel, edit }) {
       </div>
       <div className="title">
         <h1>{item.title}</h1>
-        <a download={src.slice(1).replaceAll("/", "-")} href={src}>
-          <Download />
-          원본 저장
-        </a>
+        <div className="media-actions">
+          <CopyButton
+            key={src}
+            label="링크"
+            text={new URL(src, "https://media.vivaspace.co.kr").href}
+            icon={Link2}
+            publicLink
+          />
+          <a download={src.slice(1).replaceAll("/", "-")} href={src}>
+            <Download />
+            원본 저장
+          </a>
+        </div>
       </div>
       <div className="spread">
         <section className="viewer" aria-label="미디어 미리보기">
